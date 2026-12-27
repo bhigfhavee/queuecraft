@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {validateTicket,validId,checkOrigin,token,body,cookie} from '../lib/core.js';
+const valid={title:' Fix bug ',description:' Details ',priority:'High',status:'Open'};
+test('normalizes valid input',()=>assert.deepEqual(validateTicket(valid),{title:'Fix bug',description:'Details',priority:'High',status:'Open'}));
+test('strips client-provided ownership metadata',()=>assert.equal(validateTicket({...valid,owner_id:'spoof'}).owner_id,undefined));
+for(const [name,patch] of [['empty title',{title:' '}],['oversized title',{title:'x'.repeat(101)}],['oversized description',{description:'x'.repeat(1501)}],['invalid priority',{priority:'Unknown'}],['invalid status',{status:'Done'}]])test(name,()=>assert.throws(()=>validateTicket({...valid,...patch}),{status:400}));
+test('rejects nonobjects',()=>assert.throws(()=>validateTicket(null),{status:400}));
+test('ID validation rejects query injection',()=>{assert.equal(validId('123e4567-e89b-12d3-a456-426614174000'),true);assert.equal(validId('1&owner_id=neq.foo'),false)});
+test('allows same origin writes',()=>assert.doesNotThrow(()=>checkOrigin({method:'POST',headers:{host:'localhost:3000',origin:'http://localhost:3000'}})));
+test('blocks foreign origin writes',()=>assert.throws(()=>checkOrigin({method:'DELETE',headers:{host:'app.example',origin:'https://evil.example'}}),{status:403}));
+test('blocks missing origin writes',()=>assert.throws(()=>checkOrigin({method:'POST',headers:{host:'app.example'}}),{status:403}));
+test('requires session for private calls',()=>assert.throws(()=>token({headers:{}}),{status:401}));
+test('extracts session and sets HttpOnly',()=>{assert.equal(token({headers:{cookie:'x=1; qc_session=jwt'}}),'jwt');assert.match(cookie('jwt',3600),/HttpOnly; SameSite=Lax/)});
+test('rejects invalid JSON',async()=>assert.rejects(body({body:'{'}),{status:400}));
+test('rejects oversize request',async()=>assert.rejects(body({body:'x'.repeat(16001)}),{status:413}));
