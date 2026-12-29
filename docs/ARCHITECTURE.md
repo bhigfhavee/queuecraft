@@ -16,7 +16,8 @@ auth.users (id PK) 1 → N queue_tickets (id PK, owner_id FK auth.users.id ON DE
 - XSS: no user HTML injection; textContent rendering; restrictive CSP.
 - Injection: UUID allowlist and fixed PostgREST filter shape; field whitelist.
 - Oversized payload: 16 KB application limit; validation at API and DB.
-- Remaining: refresh-token rotation/longer sessions, account recovery UX, pagination beyond 200 tickets, optimistic concurrency control, service rate limiting, abuse mitigation, email delivery setup, observability/backup policy, robust browser E2E authenticated tests and accessible UI review. Do not deploy sensitive or real client data before these controls are reviewed.
+- [Shared API rate limits](RATE_LIMITS.md) check a network and an email or opaque session before outbound calls. Guest CRUD remains browser-local.
+- Remaining: refresh-token rotation/longer sessions, account recovery UX, pagination beyond 200 tickets, optimistic concurrency control, edge filtering, provider quotas and preview verification of shared limits, email delivery setup, observability/backup policy, robust browser E2E authenticated tests and accessible UI review. Do not deploy sensitive or real client data before these controls are reviewed.
 - Direct Supabase REST clients with their own JWT can change their own permitted data; server validation is convenience and no substitute for database constraints.
 
 ## Tradeoff
