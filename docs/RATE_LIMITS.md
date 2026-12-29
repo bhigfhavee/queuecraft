@@ -95,3 +95,8 @@ ticket IDs to obtain more writes.
 5. Add coarse edge limits scoped to the two API paths to contain invalid requests,
    function invocations and Redis costs. Exclude the guest page and assets. Test
    in isolation before enforcement. This patch makes no infrastructure changes.
+
+The local workflow suite also starts a real loopback HTTP server with synthetic
+accounts and mocked Supabase/Redis responses. It covers auth cookies, ticket CRUD,
+rejected cross-account mutations, logout and expired-session UI recovery without
+writing private tickets to guest storage. This is not a hosted RLS verification.
