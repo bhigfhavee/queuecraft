@@ -105,3 +105,7 @@ Database regression CI starts an isolated Supabase stack and runs pgTAP against
 the actual queue ticket policies. For an existing database, review the
 separate `db/harden-ticket-grants.sql` script before applying it to an approved
 isolated environment. Do not run it against a public demo without release review.
+
+### Reproducible integration check
+
+Run `TEST_LOCAL_REDIS=1 node --test test/redis-integration.test.js` only against a disposable Redis instance bound to loopback port 6379. The suite submits competing requests from separate handler instances, tests the real Lua script, expiry and failure on a corrupted non-expiring budget, and prints a p95 sample including local CLI startup. This is not a hosted throughput or latency claim. Hosted Redis credentials and authenticated integration still require an isolated deployment.
