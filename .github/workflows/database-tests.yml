@@ -12,6 +12,12 @@ jobs:
   rls:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -28,6 +34,12 @@ jobs:
         run: supabase start
       - name: Test real PostgreSQL RLS policies
         run: supabase test db
+      - name: Install isolated Redis client
+        run: sudo apt-get update && sudo apt-get install -y redis-tools
+      - name: Test actual local Auth, REST and Redis services
+        run: node --test test/local-stack.test.js
+        env:
+          TEST_LOCAL_STACK: '1'
       - name: Stop local stack
         if: always()
         run: supabase stop
