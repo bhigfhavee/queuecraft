@@ -100,3 +100,8 @@ The local workflow suite also starts a real loopback HTTP server with synthetic
 accounts and mocked Supabase/Redis responses. It covers auth cookies, ticket CRUD,
 rejected cross-account mutations, logout and expired-session UI recovery without
 writing private tickets to guest storage. This is not a hosted RLS verification.
+
+Database regression CI starts an isolated Supabase stack and runs pgTAP against
+the actual queue ticket policies. For an existing database, review the
+separate `db/harden-ticket-grants.sql` script before applying it to an approved
+isolated environment. Do not run it against a public demo without release review.
