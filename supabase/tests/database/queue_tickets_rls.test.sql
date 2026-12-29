@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(16);
 
 insert into auth.users(id,email) values
  ('11111111-1111-4111-8111-111111111111','alpha@example.invalid'),
@@ -21,13 +21,16 @@ set local "request.jwt.claim.sub" = '11111111-1111-4111-8111-111111111111';
 select is((select count(*)::int from public.queue_tickets),1,'owner reads only their own ticket');
 select lives_ok($$insert into public.queue_tickets(title) values('New alpha ticket')$$,'owner can create with default identity');
 select is((select count(*)::int from public.queue_tickets),2,'new ticket belongs to owner');
-select results_eq($$with changed as (update public.queue_tickets set status='Resolved' where id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' returning id) select count(*)::int from changed$$,$$values (1)$$,'owner can edit own ticket');
-select results_eq($$with changed as (update public.queue_tickets set status='Resolved' where id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' returning id) select count(*)::int from changed$$,$$values (0)$$,'cross-account update sees no row');
-select results_eq($$with removed as (delete from public.queue_tickets where id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' returning id) select count(*)::int from removed$$,$$values (0)$$,'cross-account delete sees no row');
-select results_eq($$with removed as (delete from public.queue_tickets where id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' returning id) select count(*)::int from removed$$,$$values (1)$$,'owner can delete own ticket');
+select lives_ok($$update public.queue_tickets set status='Resolved' where id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'$$,'owner can edit own ticket');
+select is((select status from public.queue_tickets where id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),'Resolved'::text,'owner update persists');
+select lives_ok($$update public.queue_tickets set status='Resolved' where id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'$$,'cross-account update is filtered without error');
+select lives_ok($$delete from public.queue_tickets where id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'$$,'cross-account delete is filtered without error');
+select lives_ok($$delete from public.queue_tickets where id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'$$,'owner can delete own ticket');
+select is((select count(*)::int from public.queue_tickets where id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),0,'owner delete persists');
 set local "request.jwt.claim.sub" = '22222222-2222-4222-8222-222222222222';
 select is((select count(*)::int from public.queue_tickets where status='Open'),1,'second account ticket remains intact');
 
 reset role;
 select * from finish();
 rollback;
+
