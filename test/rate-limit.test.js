@@ -161,7 +161,9 @@ test('missing or ambiguous source and incomplete or insecure configuration fail 
   const env = process.env;
   for (const [ip, overrides] of [[null, {}], ['192.0.2.1, 192.0.2.2', {}],
     ['192.0.2.1', {RATE_LIMIT_SECRET: 'short'}], ['192.0.2.1', {UPSTASH_REDIS_REST_TOKEN: ''}],
-    ['192.0.2.1', {UPSTASH_REDIS_REST_URL: 'http://redis.invalid'}]]) {
+    ...['http://redis.invalid','https://user:password@redis.invalid','https://redis.invalid/other',
+      'https://redis.invalid/?unexpected=1','https://redis.invalid/#unexpected'].map(UPSTASH_REDIS_REST_URL =>
+      ['192.0.2.1', {UPSTASH_REDIS_REST_URL}])]) {
     process.env = {...env, ...overrides};
     assert.equal((await invoke(auth, 'POST', login, {ip})).statusCode, 503);
   }
@@ -197,3 +199,4 @@ test('Supabase 429 still maps to a sanitized error independently of the local bu
   assert.deepEqual(r.body, {error: 'Too many requests. Try again later.'});
   assert.equal(services.calls.length, 1);
 });
+

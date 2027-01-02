@@ -36,6 +36,12 @@ test('real disposable Redis: cross-instance atomic session cap, TTL, corrupted b
     assert.ok(ttl > 0 && ttl <= 60);
     await redis('PERSIST',subject);
     assert.equal((await invoke(workspace,'POST',ticket)).statusCode,503);
+    for (const bad of ['-7', '0', '1.5', '1e2', 'other']) {
+      await redis('SET',subject,bad,'EX',60);
+      assert.equal((await invoke(workspace,'POST',ticket)).statusCode,503);
+    }
+    await redis('SET',subject,'1','EX',120);
+    assert.equal((await invoke(workspace,'POST',ticket)).statusCode,503);
     assert.equal(services.calls.length,20);
     const sorted=measurements.slice().sort((a,b)=>a-b);
     const p95=sorted[Math.ceil(sorted.length*.95)-1];
@@ -45,3 +51,4 @@ test('real disposable Redis: cross-instance atomic session cap, TTL, corrupted b
     services.restore();
   }
 });
+
