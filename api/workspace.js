@@ -1,7 +1,9 @@
+import {rateLimit} from '../lib/rate-limit.js';
 import {body,checkOrigin,handleError,HttpError,json,token,upstream,validId,validateTicket} from '../lib/core.js';
 const base='/rest/v1/queue_tickets';
 export default async function handler(req,res){
  try{checkOrigin(req);if(!['GET','POST','PATCH','DELETE'].includes(req.method))throw new HttpError(405,'Method not allowed.');const jwt=token(req);
+ await rateLimit(req,req.method==='GET'?'read':'write',jwt);
  const id=new URL(req.url,'http://localhost').searchParams.get('id');
  if(req.method==='GET'){const rows=await upstream(base+'?select=id,title,description,priority,status,created_at,updated_at&order=updated_at.desc&limit=200',{jwt});return json(res,200,{tickets:rows});}
  if(req.method==='POST'){const data=validateTicket(await body(req));const rows=await upstream(base,{method:'POST',jwt,body:data,headers:{Prefer:'return=representation'}});return json(res,201,{ticket:rows[0]});}
